@@ -38,7 +38,7 @@ public sealed class BoltViewModel : INotifyPropertyChanged
             Notify(); Notify(nameof(Clearances)); Notify(nameof(SelectedClearance));
             Notify(nameof(SelectionTitle)); Notify(nameof(ToleranceText));
             Notify(nameof(SourceText)); Notify(nameof(Head)); Notify(nameof(HeadNotice));
-            Notify(nameof(ThreadLimits));
+            Notify(nameof(ThreadLimits)); Notify(nameof(Sleeves));
         }
     }
     public IReadOnlyList<ClearanceResult> Clearances => clearances;
@@ -49,6 +49,7 @@ public sealed class BoltViewModel : INotifyPropertyChanged
     }
     public string SelectionTitle => $"{SelectedClearance.Name}  ·  {SelectedClearance.SizeText} mm";
     public string ToleranceText => $"参考孔偏差：{SelectedClearance.DeviationText}；{SelectedClearance.LimitsText}（另按图样确定）";
+    public IReadOnlyList<AnchorSleeve> Sleeves => AnchorSleeves.For(SelectedSize);
     public ThreadLimits? ThreadLimits => MetricThreadLimits.For(SelectedSize);
     public SocketHeadSize? Head => Module.HeadFor(SelectedSize);
     public string HeadNotice => Head is null ? $"GB/T 70.1-2008 未列 {SelectedSize.Spec}，不外推头部尺寸。" : Head.DetailText + (SelectedSize.Diameter == 14 ? " M14 为非优选规格。" : "");

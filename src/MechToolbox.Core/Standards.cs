@@ -116,7 +116,7 @@ public sealed class BoltModule(BoltDataset data, SocketHeadDataset? heads = null
     public BoltDataset Data { get; } = data;
     public SocketHeadDataset? Heads { get; } = heads;
     public SocketHeadSize? HeadFor(BoltSize size) => Heads?.Sizes.SingleOrDefault(x => x.Diameter == size.Diameter);
-    public IReadOnlyList<StandardSource> Sources => Heads is null ? [..Data.Sources, LinearTolerances.Source, MetricThreadLimits.Source] : [.. Data.Sources, Heads.Source, LinearTolerances.Source, MetricThreadLimits.Source];
+    public IReadOnlyList<StandardSource> Sources => Heads is null ? [..Data.Sources, LinearTolerances.Source, MetricThreadLimits.Source, AnchorSleeves.Source] : [.. Data.Sources, Heads.Source, LinearTolerances.Source, MetricThreadLimits.Source, AnchorSleeves.Source];
     public string DataSummary => $"{Data.Title}\n数据版本 {Data.DataVersion} · 核对日期 {Data.UpdatedOn}\n收录 {Data.Sizes.Count} 个规格，{Data.Sizes.First().Spec}—{Data.Sizes.Last().Spec}。通孔按现行 GB/T 5277-1985 三个系列提供，切削攻丝前麻花钻直径按现行 GB/T 20330-2006 表 1 查询。" + (Heads is null ? "" : $"\n内六角圆柱头按 {Heads.Source.Title} 表 1 查询，数据版本 {Heads.DataVersion}，核对日期 {Heads.UpdatedOn}。未列规格不外推。");
     public StandardSource TapSource(BoltSize size) => Data.Sources.Single(x => x.Id == (size.TapSourceId ?? Data.TapSourceId));
     public BoltSize Find(decimal diameter) => Data.Sizes.SingleOrDefault(x => x.Diameter == diameter)
@@ -135,7 +135,7 @@ public sealed class BoltModule(BoltDataset data, SocketHeadDataset? heads = null
         return $"{size.Spec}（公制粗牙，单位 mm）\n" +
             $"内螺纹标注：{size.ThreadCallout}（6H 为一般用途建议）\n{MetricThreadLimits.For(size)?.Summary}\n" +
             $"切削攻丝推荐底孔：{size.TapText}\n" +
-            HeadSummary(size) + "\n" +
+            HeadSummary(size) + "\n" + AnchorSleeves.Summary(size) + "\n" +
             string.Join("\n", Clearances(size).Select(x => $"通孔 {x.Name} {x.SizeText}；参考 {x.DeviationText}；{x.LimitsText}")) + "\n" +
             $"当前选用：{c.Name} {c.SizeText}；参考公差带需按图样另行确定\n" +
             "底孔适用于切削丝锥；挤压丝锥须按刀具厂商数据。装配系列不等同于定位精度。\n" +
@@ -145,7 +145,8 @@ public sealed class BoltModule(BoltDataset data, SocketHeadDataset? heads = null
     }
     public string ExportCsv(IEnumerable<BoltSize> sizes)
     {
-        var b = new StringBuilder("规格,内螺纹建议标注,切削攻丝底孔_mm,精装配通孔_mm,中等装配通孔_mm,粗装配通孔_mm,光滑头最大外径_mm,滚花头最大外径_mm,最大头高_mm,内六角公称对边_mm,内六角最小深度_mm,头部标准,头部数据版本,通孔标准,底孔依据,数据版本,精装配上偏差_mm,精装配下偏差_mm,精装配最小孔径_mm,精装配最大孔径_mm,中等装配上偏差_mm,中等装配下偏差_mm,中等装配最小孔径_mm,中等装配最大孔径_mm,粗装配上偏差_mm,粗装配下偏差_mm,粗装配最小孔径_mm,粗装配最大孔径_mm,6H中径最小_mm,6H中径最大_mm,6H小径最小_mm,6H小径最大_mm\r\n");
+        var b = new StringBuilder("规格,内螺纹建议标注,切削攻丝底孔_mm,精装配通孔_mm,中等装配通孔_mm,粗装配通孔_mm,光滑头最大外径_mm,滚花头最大外径_mm,最大头高_mm,内六角公称对边_mm,内六角最小深度_mm,头部标准,头部数据版本,通孔标准,底孔依据,数据版本,精装配上偏差_mm,精装配下偏差_mm,精装配最小孔径_mm,精装配最大孔径_mm,中等装配上偏差_mm,中等装配下偏差_mm,中等装配最小孔径_mm,中等装配最大孔径_mm,粗装配上偏差_mm,粗装配下偏差_mm,粗装配最小孔径_mm,粗装配最大孔径_mm,6H中径最小_mm,6H中径最大_mm,6H小径最小_mm,6H小径最大_mm,");
+        b.Append(string.Join(",", AnchorSleeves.CsvHeaders)).Append("\r\n");
         foreach (var s in sizes)
         {
             var h = HeadFor(s);
@@ -159,7 +160,7 @@ public sealed class BoltModule(BoltDataset data, SocketHeadDataset? heads = null
             var limits = MetricThreadLimits.For(s);
             var extras = Clearances(s).SelectMany(x => new[] { KeyFormat.Number(x.Tolerance.Upper), "0", KeyFormat.Number(x.Diameter), KeyFormat.Number(x.Diameter+x.Tolerance.Upper) });
             string[] thread = limits is null ? ["", "", "", ""] : [KeyFormat.Number(limits.PitchMin), KeyFormat.Number(limits.PitchMax), KeyFormat.Number(limits.MinorMin), KeyFormat.Number(limits.MinorMax)];
-            b.AppendLine(string.Join(",", cells.Concat(extras).Concat(thread).Select(CsvCell)));
+            b.AppendLine(string.Join(",", cells.Concat(extras).Concat(thread).Concat(AnchorSleeves.CsvValues(s)).Select(CsvCell)));
         }
         return b.ToString();
     }

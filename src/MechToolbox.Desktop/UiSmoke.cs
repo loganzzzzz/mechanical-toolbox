@@ -50,6 +50,13 @@ internal static class UiSmoke
             if (vm.Head is { } head && (!Children<TextBlock>(dimensions).Any(x => x.Text == head.SmoothText) ||
                 !Children<TextBlock>(dimensions).Any(x => x.Text == head.HeightText) || !Children<TextBlock>(dimensions).Any(x => x.Text == head.SocketText)))
                 throw new Exception("头部尺寸绑定无效。");
+            var sleeveRows = (ItemsControl)view.FindName("SleeveRows");
+            var sleeveNotice = (TextBlock)view.FindName("SleeveNotice");
+            var expected = AnchorSleeves.For(size);
+            var labels = Children<TextBlock>(sleeveRows).Select(x => x.Text).ToArray();
+            if (!labels.SequenceEqual(expected.SelectMany(x => new[] { x.Type, x.DiameterText })) ||
+                !sleeveNotice.Text.Contains(expected.Count == 0 ? $"未列 {size.Spec}。" : "钻孔"))
+                throw new Exception($"{size.Spec} 套管型式、外径或提示未正确更新。");
             for (int i = 0; i < 3; i++)
             {
                 list.SelectedIndex = i;
@@ -172,7 +179,7 @@ internal static class UiSmoke
         kindCombo.SelectedItem=CirclipViewModel.Kinds[1]; diameterCombo.SetCurrentValue(ComboBox.TextProperty,"30"); Flush(window);
         window.ModuleList.SelectedIndex=0; Flush(window); window.ModuleList.SelectedIndex=2; Flush(window);
         if(!ReferenceEquals(Children<CirclipQueryView>(window).Single(),cirView) || cirVm.Result?.Kind!=CirclipKind.Bore || cirVm.Result.Diameter!=30) throw new Exception("卡簧模块状态未保留。");
-        File.WriteAllText(Path.Combine(folder, "PASS.txt"), $"PASS: GB-only sources; manual national-standard keyway sections; numeric H12/H13/H14 and 6H; icon resources; {checks} bolt/keyway; {cirChecks} circlip UI selection transitions; shaft/bore dimensions; shaft40 current GB table values and review notice; note cleanup; invalid input; module state retention. Original bolt/keyway UI selection transitions; pitch hidden; socket head dimensions and unsupported-size clearing; single-input mixed-hole reverse search within +/-3 mm inclusive; signed difference column and nearest-first order; ambiguity and navigation; invalid input; module state retention; normal and minimum window screenshots.\nRuntime: {Environment.Version}\nOS: {Environment.OSVersion}");
+        File.WriteAllText(Path.Combine(folder, "PASS.txt"), $"PASS: anchor sleeve diameters and unsupported-size clearing; GB-only sources; manual national-standard keyway sections; numeric H12/H13/H14 and 6H; icon resources; {checks} bolt/keyway; {cirChecks} circlip UI selection transitions; shaft/bore dimensions; shaft40 current GB table values and review notice; note cleanup; invalid input; module state retention. Original bolt/keyway UI selection transitions; pitch hidden; socket head dimensions and unsupported-size clearing; single-input mixed-hole reverse search within +/-3 mm inclusive; signed difference column and nearest-first order; ambiguity and navigation; invalid input; module state retention; normal and minimum window screenshots.\nRuntime: {Environment.Version}\nOS: {Environment.OSVersion}");
     }
     private static void Capture(FrameworkElement element, string path)
     {

@@ -49,6 +49,26 @@ foreach (var size in data.Sizes)
     Check(summary.StartsWith($"{size.Spec}（公制粗牙") && !summary.Contains('×') && !summary.Contains("螺距"), "copy output omits pitch");
 }
 Check(!csv.Contains("螺距") && !csv.Contains('×') && csv.Contains("\"M8-6H\""), "CSV API omits pitch");
+// GB/T 22795-2008, tables 4–7, transposed by thread size. Missing entries stay blank.
+var sleeveRows = new Dictionary<decimal, string>
+{
+    [5]="6.5,,,", [6]="8,10,8,10", [8]="10,12,10,12", [10]="12,14,12,15",
+    [12]="16,16,16,18", [14]=",18,,", [16]="20,22,20,24", [18]=",25,,",
+    [20]=",25,,28", [24]=",,,32"
+};
+string[] sleeveTypes = ["套管型 TG", "套管加强型 TGQ", "锥帽型 ZM", "双套管型 STG"];
+foreach (var size in data.Sizes)
+{
+    var values = sleeveRows.GetValueOrDefault(size.Diameter, ",,,").Split(',');
+    var expected = sleeveTypes.Zip(values).Where(p => p.Second.Length > 0)
+        .Select(p => $"{p.First} ⌀{p.Second}").ToArray();
+    Check(AnchorSleeves.For(size).Select(x => $"{x.Type} {x.DiameterText}").SequenceEqual(expected), $"{size.Spec} sleeve types and diameters");
+    var copy = module.Summary(size, ClearanceSeries.Medium);
+    Check(copy.Contains("GB/T 22795-2008") && copy.Contains(expected.Length == 0 ? $"未列 {size.Spec}。" : string.Join("，",expected)), $"{size.Spec} sleeve copy");
+    var fields = module.ExportCsv([size]).Split('\n')[1].Trim().Split(',').Select(x => x.Trim('"')).TakeLast(5);
+    Check(fields.SequenceEqual(values.Append("GB/T 22795-2008")), $"{size.Spec} sleeve CSV columns");
+}
+Check(sleeveRows.Keys.All(d => data.Sizes.Any(s => s.Diameter == d)), "all sleeve thread sizes selectable");
 var previous = CultureInfo.CurrentCulture;
 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
 Check(module.Find(8).Spec == "M8" && module.ExportCsv([module.Find(8)]) == csv, "decimal separator independent of Windows locale");
